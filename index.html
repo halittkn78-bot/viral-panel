@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Viral Üretici</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--g:#00463c;--g2:#0b5a4e;--lime:#e6f5c8;--coral:#ff6f59;--bg:light-dark(#f4f7f2,#0c1714);--card:light-dark(#fff,#13231f);--ink:light-dark(#0f1f1b,#e8f1ec);--mute:light-dark(#52635d,#9fb3ab);--line:light-dark(#dde6e1,#22362f)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:'Inter Tight',Inter,sans-serif;line-height:1.05;margin:0}
+button,input,select{font:inherit}
+button{min-height:44px;border:0;border-radius:12px;padding:10px 16px;font-weight:600;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.pri{background:var(--g);color:#fff}.lime{background:var(--lime);color:var(--g)}.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}.danger{background:transparent;color:var(--coral);border:1px solid var(--coral)}
+button:disabled{opacity:.5;cursor:default}
+input,select{width:100%;min-height:48px;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+label{display:block;font-weight:600;margin:14px 0 6px}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0}
+.mute{color:var(--mute);font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1 1 140px}
+.err{color:var(--coral);font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--g);color:#fff;padding:22px 0 26px}
+header h1{font-size:34px;letter-spacing:-.5px}
+header p{margin:6px 0 0;color:var(--lime);font-size:15px}
+nav{display:flex;gap:8px;margin-top:18px;overflow-x:auto}
+nav button{flex:none;background:rgba(255,255,255,.12);color:#fff}
+nav button[aria-pressed=true]{background:var(--lime);color:var(--g)}
+</style>
+<header>
+  <div class="wrap">
+    <div class="row" style="justify-content:space-between;flex-wrap:nowrap">
+      <h1 style="flex:1 1 auto">Viral Üretici</h1>
+      <button id="cikis" class="ghost" hidden style="flex:none;color:#fff;border-color:rgba(255,255,255,.4)">Kilitle</button>
+    </div>
+    <p id="sub">Referans videolarınızın tarzında özgün videolar</p>
+    <nav id="nav" hidden>
+      <button data-tab="durum" aria-pressed="true">Durum</button>
+      <button data-tab="videolar" aria-pressed="false">Videolar</button>
+      <button data-tab="referanslar" aria-pressed="false">Referanslar</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section id="giris" hidden>
+  <div class="card">
+    <h2 style="font-size:24px" id="girisBaslik">Panele giriş</h2>
+    <form id="girisForm">
+      <div id="ilkKurulum" hidden>
+        <p class="mute">İlk kez açıyorsunuz. GitHub anahtarınızı bir kez girip panel için bir şifre belirleyin. Anahtar bu telefonda şifrelenmiş olarak saklanır.</p>
+        <label for="token">GitHub anahtarı</label>
+        <input id="token" type="password" autocomplete="off" placeholder="github_pat_...">
+      </div>
+      <label for="sifre">Panel şifresi</label>
+      <input id="sifre" type="password" autocomplete="current-password">
+      <p id="girisHata" class="err" hidden></p>
+      <div class="row" style="margin-top:16px">
+        <button class="pri" type="submit">Giriş</button>
+        <button class="ghost" type="button" id="sifirla" hidden>Anahtarı yeniden gir</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<style>
+.steps{list-style:none;margin:12px 0 0;padding:0}
+.steps li{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.dot{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:700;background:var(--line);color:var(--mute)}
+.dot.ok{background:var(--g);color:#fff}.dot.run{background:var(--lime);color:var(--g);animation:pulse 1.2s infinite}.dot.bad{background:var(--coral);color:#fff}
+@keyframes pulse{50%{transform:scale(1.15)}}
+.big{font-family:'Inter Tight',Inter,sans-serif;font-size:28px;font-weight:800}
+.runs{list-style:none;margin:0;padding:0}.runs li{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+</style>
+<section id="durum" hidden>
+  <div class="card" style="border-color:var(--g)">
+    <div class="row" style="align-items:flex-start">
+      <div style="flex:2 1 220px">
+        <div class="mute">Şu an</div>
+        <div class="big" id="durumBaslik">Yükleniyor…</div>
+        <div class="mute" id="durumAlt"></div>
+      </div>
+      <button class="pri" id="uretBtn" style="flex:1 1 160px">Şimdi video üret</button>
+    </div>
+    <ul class="steps" id="adimlar"></ul>
+  </div>
+  <div class="card">
+    <h2 style="font-size:20px">Son çalışmalar</h2>
+    <p class="mute">Her gün 13:17'de kendiliğinden bir video üretilir.</p>
+    <ul class="runs" id="calismalar"></ul>
+  </div>
+</section>
+
+<style>
+.vids{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:14px;margin:14px 0}
+.vid{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.cover{aspect-ratio:9/16;background:var(--g2);display:grid;place-items:center;color:var(--lime);font-weight:600;position:relative}
+.cover img,.cover video{width:100%;height:100%;object-fit:cover;display:block}
+.vid .b{padding:12px;display:flex;flex-direction:column;gap:8px;flex:1}
+.vid h3{margin:0;font-size:16px;line-height:1.3}
+.vid textarea{width:100%;min-height:90px;font:14px/1.4 Inter,sans-serif;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px}
+.vid a.btn{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;text-decoration:none;font-weight:600;background:var(--lime);color:var(--g)}
+.row .tag{flex:none}.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:99px;background:var(--lime);color:var(--g);font-weight:600}
+.tag.orta{background:#ffe3a3;color:#5a3b00}.tag.dusuk{background:var(--coral);color:#fff}
+details{font-size:14px;color:var(--mute)}summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:32px}
+</style>
+<section id="videolar" hidden>
+  <p class="mute" id="vidBilgi" style="margin-top:16px">Yükleniyor…</p>
+  <div class="vids" id="vids"></div>
+</section>
+
+<style>
+.refs{list-style:none;margin:0;padding:0}
+.refs li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.refs .n{flex:1 1 180px;font-weight:600;overflow-wrap:anywhere}
+.refs button{flex:none}
+.bar{height:10px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;width:0;background:var(--g)}
+</style>
+<section id="referanslar" hidden>
+  <div class="card">
+    <h2 style="font-size:20px">Referans video yükle</h2>
+    <p class="mute">Beğendiğiniz viral videoyu seçin. Sistem tarzını çıkarır ve aynı konu alanında özgün videolar üretir. En fazla 45 MB.</p>
+    <input id="dosya" type="file" accept="video/*">
+    <div class="bar" id="bar" hidden><i id="barIc"></i></div>
+    <p id="yukMesaj" class="mute"></p>
+    <button class="pri" id="yukleBtn" style="width:100%;margin-top:6px">Yükle</button>
+  </div>
+  <div class="card">
+    <h2 style="font-size:20px">Yüklü referanslar</h2>
+    <p class="mute">Sistem sırayla en az kullanılanı seçer. "Bununla üret" hemen o videonun tarzında üretim başlatır.</p>
+    <ul class="refs" id="refs"></ul>
+  </div>
+</section>
+
+</main>
+
+<script>
+{
+const OWNER = 'halittkn78-bot', REPO = 'tarih-reels', WF = 'viral.yml', REF_PATH = 'viral/referanslar', OUT = 'ciktilar';
+const API = `https://api.github.com/repos/${OWNER}/${REPO}`;
+const KEY = 'viralPanel.v1';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let token = null, aktifSekme = 'durum', zamanlayici = null;
+const bloblar = {};
+
+/* ---------- Şifreli anahtar saklama ---------- */
+const enc = new TextEncoder(), dec = new TextDecoder();
+const b64 = (u8) => btoa(String.fromCharCode(...new Uint8Array(u8)));
+const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+async function anahtarTuret(sifre, tuz) {
+  const temel = await crypto.subtle.importKey('raw', enc.encode(sifre), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: tuz, iterations: 250000, hash: 'SHA-256' }, temel, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function sakla(tok, sifre) {
+  const tuz = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const k = await anahtarTuret(sifre, tuz);
+  const veri = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, enc.encode(tok));
+  localStorage.setItem(KEY, JSON.stringify({ tuz: b64(tuz), iv: b64(iv), veri: b64(veri) }));
+}
+async function coz(sifre) {
+  const s = JSON.parse(localStorage.getItem(KEY));
+  const k = await anahtarTuret(sifre, unb64(s.tuz));
+  return dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(s.iv) }, k, unb64(s.veri)));
+}
+const kayitli = () => { try { return !!localStorage.getItem(KEY); } catch { return false; } };
+
+/* ---------- GitHub API ---------- */
+async function gh(yol, opt = {}) {
+  const res = await fetch(yol.startsWith('http') ? yol : API + yol, {
+    ...opt,
+    headers: { Authorization: `Bearer ${token}`, Accept: opt.raw ? 'application/vnd.github.raw' : 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(opt.headers || {}) },
+  });
+  if (res.status === 401) { kilitle(); throw new Error('Anahtar geçersiz ya da süresi dolmuş.'); }
+  if (opt.izin404 && res.status === 404) return null;
+  if (!res.ok) throw new Error(`GitHub ${res.status}: ${(await res.text()).slice(0, 160)}`);
+  if (opt.raw === 'blob') return res.blob();
+  if (opt.raw) return res.text();
+  return res.status === 204 ? null : res.json();
+}
+
+/* ---------- Giriş ---------- */
+function girisGoster() {
+  ['durum', 'videolar', 'referanslar'].forEach((s) => ($(s).hidden = true));
+  $('nav').hidden = true; $('cikis').hidden = true; $('giris').hidden = false;
+  const k = kayitli();
+  $('ilkKurulum').hidden = k; $('sifirla').hidden = !k;
+  $('girisBaslik').textContent = k ? 'Panele giriş' : 'Paneli kur';
+  $('sifre').autocomplete = k ? 'current-password' : 'new-password';
+  $('sifre').value = ''; $('sifre').focus();
+}
+function kilitle() { token = null; clearTimeout(zamanlayici); Object.values(bloblar).forEach(URL.revokeObjectURL); girisGoster(); }
+
+$('girisForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const hata = $('girisHata'); hata.hidden = true;
+  const sifre = $('sifre').value;
+  if (sifre.length < 4) { hata.textContent = 'Şifre en az 4 karakter olmalı.'; hata.hidden = false; return; }
+  try {
+    if (!kayitli()) {
+      const t = $('token').value.trim();
+      if (!t) throw new Error('GitHub anahtarını girin.');
+      token = t;
+      await gh('');
+      await sakla(t, sifre);
+      $('token').value = '';
+    } else {
+      try { token = await coz(sifre); } catch { throw new Error('Şifre yanlış.'); }
+    }
+    $('giris').hidden = true; $('nav').hidden = false; $('cikis').hidden = false;
+    sekme('durum');
+  } catch (err) { token = null; hata.textContent = err.message; hata.hidden = false; }
+});
+$('sifirla').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch {} girisGoster(); });
+$('cikis').addEventListener('click', kilitle);
+
+/* ---------- Sekmeler ---------- */
+function sekme(ad) {
+  aktifSekme = ad;
+  ['durum', 'videolar', 'referanslar'].forEach((s) => ($(s).hidden = s !== ad));
+  document.querySelectorAll('#nav [data-tab]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.tab === ad));
+  clearTimeout(zamanlayici);
+  ({ durum: durumYukle, videolar: videolariYukle, referanslar: refleriYukle })[ad]();
+}
+document.querySelectorAll('#nav [data-tab]').forEach((b) => b.addEventListener('click', () => sekme(b.dataset.tab)));
+
+/* ---------- Durum ---------- */
+const zaman = (iso) => new Date(iso).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const SONUC = { success: 'Tamamlandı', failure: 'Hata', cancelled: 'İptal', skipped: 'Atlandı' };
+async function durumYukle() {
+  try {
+    const { workflow_runs: runs } = await gh(`/actions/workflows/${WF}/runs?per_page=8`);
+    const son = runs[0];
+    $('calismalar').innerHTML = runs.map((r) => `<li><span>${esc(zaman(r.created_at))} · ${r.event === 'schedule' ? 'Zamanlı' : 'Elle'}</span><strong>${esc(r.status === 'completed' ? (SONUC[r.conclusion] || r.conclusion) : 'Çalışıyor')}</strong></li>`).join('') || '<li class="mute">Henüz çalışma yok.</li>';
+    const aktif = son && son.status !== 'completed';
+    $('uretBtn').disabled = aktif;
+    if (!son) { $('durumBaslik').textContent = 'Bekliyor'; $('durumAlt').textContent = 'İlk video 13:17\'de ya da "Şimdi video üret" ile.'; $('adimlar').innerHTML = ''; }
+    else {
+      const { jobs } = await gh(`/actions/runs/${son.id}/jobs`);
+      const adimlar = (jobs[0]?.steps || []).filter((s) => /^\d ·/.test(s.name));
+      $('durumBaslik').textContent = aktif ? 'Video üretiliyor' : (son.conclusion === 'success' ? 'Son video hazır' : 'Son çalışma başarısız');
+      $('durumAlt').textContent = `${zaman(son.created_at)} başladı` + (aktif ? ' · sayfa kendiliğinden yenilenir' : '');
+      $('adimlar').innerHTML = adimlar.map((s, i) => {
+        const c = s.status === 'completed' ? (s.conclusion === 'success' ? 'ok' : s.conclusion === 'skipped' ? '' : 'bad') : s.status === 'in_progress' ? 'run' : '';
+        const isaret = c === 'ok' ? '✓' : c === 'bad' ? '!' : i + 1;
+        return `<li><span class="dot ${c}">${isaret}</span><span>${esc(s.name.replace(/^\d · /, ''))}</span></li>`;
+      }).join('') || (aktif ? '<li class="mute">Sunucu hazırlanıyor…</li>' : '');
+    }
+    zamanlayici = setTimeout(() => aktifSekme === 'durum' && durumYukle(), aktif ? 6000 : 30000);
+  } catch (e) { $('durumBaslik').textContent = 'Bağlanılamadı'; $('durumAlt').textContent = e.message; }
+}
+async function uret(referans = '') {
+  $('uretBtn').disabled = true;
+  await gh(`/actions/workflows/${WF}/dispatches`, { method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { referans } }) });
+  $('durumBaslik').textContent = 'Başlatıldı'; $('durumAlt').textContent = 'Birkaç saniye içinde adımlar görünecek.';
+  setTimeout(() => sekme('durum'), 4000);
+}
+$('uretBtn').addEventListener('click', () => uret().catch((e) => { $('durumAlt').textContent = e.message; $('uretBtn').disabled = false; }));
+
+/* ---------- Videolar ---------- */
+async function blobUrl(yol) {
+  if (!bloblar[yol]) bloblar[yol] = URL.createObjectURL(await gh(`/contents/${yol}?ref=${OUT}`, { raw: 'blob' }));
+  return bloblar[yol];
+}
+async function videolariYukle() {
+  const kutu = $('vids');
+  try {
+    const metin = await gh(`/contents/index.json?ref=${OUT}`, { raw: true, izin404: true });
+    const liste = metin ? JSON.parse(metin) : [];
+    $('vidBilgi').textContent = liste.length ? `Son ${liste.length} video. Kapağa dokununca video oynar.` : 'Henüz video yok. Durum sekmesinden "Şimdi video üret" deyin.';
+    const DOG = { yuksek: 'Doğruluk yüksek', orta: 'Doğruluk orta', dusuk: 'Doğruluk düşük' };
+    kutu.innerHTML = liste.map((v, i) => `
+      <article class="vid">
+        <button class="cover" data-oynat="${i}" aria-label="${esc(v.title)} videosunu oynat" style="padding:0;border-radius:0">Kapak yükleniyor…</button>
+        <div class="b">
+          <h3>${esc(v.title)}</h3>
+          <div class="row" style="gap:6px"><span class="tag ${esc(v.confidence)}">${esc(DOG[v.confidence] || 'Doğruluk ?')}</span><span class="mute">${esc(zaman(v.createdAt))} · ${esc(v.seconds)} sn</span></div>
+          <textarea readonly aria-label="Açıklama">${esc(v.caption)}</textarea>
+          <button class="ghost" data-kopya="${i}">Açıklamayı kopyala</button>
+          <a class="btn" href="#" data-indir="${i}" download="${esc(v.id)}.mp4">Videoyu indir</a>
+          <a class="btn" href="#" data-kapak="${i}" download="${esc(v.id)}-kapak.jpg" style="background:transparent;border:1px solid var(--line);color:var(--ink)">Kapağı indir</a>
+          ${v.notes?.length ? `<details><summary>Editör notları</summary><ul>${v.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul></details>` : ''}
+          ${v.analysis ? `<details><summary>Referans: ${esc(v.reference)}</summary><p>${esc(v.analysis.konu)}<br>${esc(v.analysis.neden_viral)}</p></details>` : ''}
+        </div>
+      </article>`).join('');
+    liste.forEach(async (v, i) => {
+      const k = kutu.querySelector(`[data-oynat="${i}"]`);
+      try { const u = await blobUrl(`${v.id}/kapak.jpg`); k.innerHTML = `<img src="${u}" alt="">`; } catch { k.textContent = 'Oynatmak için dokunun'; }
+    });
+    kutu.onclick = async (e) => {
+      const t = e.target.closest('[data-oynat],[data-kopya],[data-indir],[data-kapak]'); if (!t) return;
+      const v = liste[t.dataset.oynat ?? t.dataset.kopya ?? t.dataset.indir ?? t.dataset.kapak];
+      if (t.dataset.kopya !== undefined) {
+        try { await navigator.clipboard.writeText(v.caption); t.textContent = 'Kopyalandı'; } catch { const ta = t.previousElementSibling; ta.select(); document.execCommand('copy'); t.textContent = 'Kopyalandı'; }
+        return;
+      }
+      if (t.dataset.oynat !== undefined) {
+        t.innerHTML = 'Video yükleniyor…';
+        const u = await blobUrl(`${v.id}/video.mp4`);
+        t.outerHTML = `<div class="cover"><video src="${u}" controls autoplay playsinline></video></div>`;
+        return;
+      }
+      if (t.getAttribute('href') === '#') {
+        e.preventDefault();
+        const eski = t.textContent; t.textContent = 'Hazırlanıyor…';
+        t.href = await blobUrl(`${v.id}/${t.dataset.kapak !== undefined ? 'kapak.jpg' : 'video.mp4'}`);
+        t.textContent = eski; t.click();
+      }
+    };
+  } catch (e) { $('vidBilgi').textContent = e.message; }
+}
+
+/* ---------- Referanslar ---------- */
+async function refleriYukle() {
+  try {
+    const liste = ((await gh(`/contents/${REF_PATH}`, { izin404: true })) || []).filter((f) => /\.(mp4|mov|webm|m4v|3gp)$/i.test(f.name));
+    $('refs').innerHTML = liste.map((f, i) => `<li><span class="n">${esc(f.name)} <span class="mute">${(f.size / 1048576).toFixed(1)} MB</span></span>
+      <button class="lime" data-uret="${i}">Bununla üret</button><button class="danger" data-sil="${i}">Sil</button></li>`).join('') || '<li class="mute">Henüz referans yok. Yukarıdan bir video yükleyin.</li>';
+    $('refs').onclick = async (e) => {
+      const t = e.target.closest('button'); if (!t) return;
+      const f = liste[t.dataset.uret ?? t.dataset.sil];
+      if (t.dataset.uret !== undefined) { t.disabled = true; await uret(f.name).catch((er) => { t.textContent = er.message; }); sekme('durum'); return; }
+      if (t.dataset.sil !== undefined) {
+        if (t.dataset.onay !== '1') { t.dataset.onay = '1'; t.textContent = 'Emin misiniz?'; return; }
+        t.disabled = true;
+        await gh(`/contents/${REF_PATH}/${encodeURIComponent(f.name)}`, { method: 'DELETE', body: JSON.stringify({ message: `Referans silindi: ${f.name}`, sha: f.sha }) });
+        refleriYukle();
+      }
+    };
+  } catch (e) { $('refs').innerHTML = `<li class="err">${esc(e.message)}</li>`; }
+}
+function dosyaAdi(ad) {
+  const harita = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', Ç: 'c', Ğ: 'g', İ: 'i', Ö: 'o', Ş: 's', Ü: 'u' };
+  const nokta = ad.lastIndexOf('.'), uz = nokta > 0 ? ad.slice(nokta).toLowerCase() : '.mp4';
+  const kok = ad.slice(0, nokta > 0 ? nokta : undefined).replace(/[çğıöşüÇĞİÖŞÜ]/g, (c) => harita[c]).replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'video';
+  return `${kok}-${Date.now().toString(36)}${uz}`;
+}
+$('yukleBtn').addEventListener('click', () => {
+  const f = $('dosya').files[0], msj = $('yukMesaj');
+  if (!f) { msj.textContent = 'Önce bir video seçin.'; return; }
+  if (f.size > 45 * 1048576) { msj.textContent = 'Video 45 MB\'tan büyük. Daha kısa bir video ya da ekran kaydı deneyin.'; return; }
+  $('yukleBtn').disabled = true; $('bar').hidden = false; $('barIc').style.width = '5%'; msj.textContent = 'Video hazırlanıyor…';
+  const okuyucu = new FileReader();
+  okuyucu.onload = () => {
+    const icerik = okuyucu.result.split(',')[1];
+    const ad = dosyaAdi(f.name);
+    const x = new XMLHttpRequest();
+    x.open('PUT', `${API}/contents/${REF_PATH}/${encodeURIComponent(ad)}`);
+    x.setRequestHeader('Authorization', `Bearer ${token}`);
+    x.setRequestHeader('Accept', 'application/vnd.github+json');
+    x.upload.onprogress = (ev) => { if (ev.lengthComputable) { const p = Math.round((ev.loaded / ev.total) * 100); $('barIc').style.width = `${p}%`; msj.textContent = `Yükleniyor… %${p}`; } };
+    x.onload = () => {
+      $('yukleBtn').disabled = false;
+      if (x.status >= 200 && x.status < 300) { msj.textContent = 'Yüklendi. Sıradaki üretimde kullanılacak; hemen denemek için "Bununla üret" deyin.'; $('dosya').value = ''; refleriYukle(); }
+      else msj.textContent = `Yüklenemedi (${x.status}): ${x.responseText.slice(0, 160)}`;
+    };
+    x.onerror = () => { $('yukleBtn').disabled = false; msj.textContent = 'Bağlantı hatası, tekrar deneyin.'; };
+    x.send(JSON.stringify({ message: `Referans eklendi: ${ad}`, content: icerik }));
+  };
+  okuyucu.onerror = () => { $('yukleBtn').disabled = false; msj.textContent = 'Video okunamadı.'; };
+  okuyucu.readAsDataURL(f);
+});
+
+girisGoster();
+}
+</script>
+</body>
+</html>
