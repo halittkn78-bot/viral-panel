@@ -179,6 +179,7 @@ const kayitli = () => { try { return !!localStorage.getItem(KEY); } catch { retu
 /* ---------- GitHub API ---------- */
 async function gh(yol, opt = {}) {
   const res = await fetch(yol.startsWith('http') ? yol : API + yol, {
+    cache: 'no-store',
     ...opt,
     headers: { Authorization: `Bearer ${token}`, Accept: opt.raw ? 'application/vnd.github.raw' : 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(opt.headers || {}) },
   });
@@ -362,7 +363,7 @@ $('yukleBtn').addEventListener('click', () => {
     x.upload.onprogress = (ev) => { if (ev.lengthComputable) { const p = Math.round((ev.loaded / ev.total) * 100); $('barIc').style.width = `${p}%`; msj.textContent = `Yükleniyor… %${p}`; } };
     x.onload = () => {
       $('yukleBtn').disabled = false;
-      if (x.status >= 200 && x.status < 300) { msj.textContent = 'Yüklendi. Sıradaki üretimde kullanılacak; hemen denemek için "Bununla üret" deyin.'; $('dosya').value = ''; refleriYukle(); }
+      if (x.status >= 200 && x.status < 300) { msj.textContent = 'Yüklendi. Sıradaki üretimde kullanılacak; hemen denemek için aşağıdan "Bununla üret" deyin.'; $('dosya').value = ''; setTimeout(refleriYukle, 1500); }
       else msj.textContent = `Yüklenemedi (${x.status}): ${x.responseText.slice(0, 160)}`;
     };
     x.onerror = () => { $('yukleBtn').disabled = false; msj.textContent = 'Bağlantı hatası, tekrar deneyin.'; };
