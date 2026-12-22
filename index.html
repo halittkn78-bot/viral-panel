@@ -368,23 +368,40 @@ $('yukleBtn').addEventListener('click', () => {
   if (f.size > 45 * 1048576) { msj.textContent = 'Video 45 MB\'tan büyük. Daha kısa bir video ya da ekran kaydı deneyin.'; return; }
   $('yukleBtn').disabled = true; $('bar').hidden = false; $('barIc').style.width = '5%'; msj.textContent = 'Video hazırlanıyor…';
   const okuyucu = new FileReader();
-  okuyucu.onload = () => {
+  const bitti = (m) => { $('yukleBtn').disabled = false; msj.textContent = m; };
+  okuyucu.onload = async () => {
     const icerik = okuyucu.result.split(',')[1];
     const ad = dosyaAdi(f.name);
-    const x = new XMLHttpRequest();
-    x.open('PUT', `${API}/contents/${REF_PATH}/${encodeURIComponent(ad)}`);
-    x.setRequestHeader('Authorization', `Bearer ${token}`);
-    x.setRequestHeader('Accept', 'application/vnd.github+json');
-    x.upload.onprogress = (ev) => { if (ev.lengthComputable) { const p = Math.round((ev.loaded / ev.total) * 100); $('barIc').style.width = `${p}%`; msj.textContent = `Yükleniyor… %${p}`; } };
-    x.onload = () => {
-      $('yukleBtn').disabled = false;
-      if (x.status >= 200 && x.status < 300) { msj.textContent = 'Yüklendi. Sıradaki üretimde kullanılacak; hemen denemek için aşağıdan "Bununla üret" deyin.'; $('dosya').value = ''; setTimeout(refleriYukle, 1500); }
-      else msj.textContent = `Yüklenemedi (${x.status}): ${x.responseText.slice(0, 160)}`;
-    };
-    x.onerror = () => { $('yukleBtn').disabled = false; msj.textContent = 'Bağlantı hatası, tekrar deneyin.'; };
-    x.send(JSON.stringify({ message: `Referans eklendi: ${ad}`, content: icerik }));
+    try {
+      // 1) Videoyu "blob" olarak gönder (büyük dosyalar için Git Data API; ilerleme gösterilir)
+      const blobSha = await new Promise((ok, hata) => {
+        const x = new XMLHttpRequest();
+        x.open('POST', `${API}/git/blobs`);
+        x.setRequestHeader('Authorization', `Bearer ${token}`);
+        x.setRequestHeader('Accept', 'application/vnd.github+json');
+        x.upload.onprogress = (ev) => { if (ev.lengthComputable) { const p = Math.round((ev.loaded / ev.total) * 95); $('barIc').style.width = `${p}%`; msj.textContent = `Yükleniyor… %${p}`; } };
+        x.onload = () => (x.status >= 200 && x.status < 300 ? ok(JSON.parse(x.responseText).sha) : hata(new Error(`(${x.status}) ${x.responseText.slice(0, 160)}`)));
+        x.onerror = () => hata(new Error('Bağlantı hatası, tekrar deneyin.'));
+        x.send(JSON.stringify({ content: icerik, encoding: 'base64' }));
+      });
+      msj.textContent = 'Kaydediliyor…';
+      // 2) Dosyayı referanslar klasörüne ekleyen bir kayıt oluştur (araya başka kayıt girerse tekrar dene)
+      for (let deneme = 1; ; deneme++) {
+        try {
+          const ref = await gh('/git/ref/heads/main');
+          const commit = await gh(`/git/commits/${ref.object.sha}`);
+          const tree = await gh('/git/trees', { method: 'POST', body: JSON.stringify({ base_tree: commit.tree.sha, tree: [{ path: `${REF_PATH}/${ad}`, mode: '100644', type: 'blob', sha: blobSha }] }) });
+          const yeni = await gh('/git/commits', { method: 'POST', body: JSON.stringify({ message: `Referans eklendi: ${ad}`, tree: tree.sha, parents: [ref.object.sha] }) });
+          await gh('/git/refs/heads/main', { method: 'PATCH', body: JSON.stringify({ sha: yeni.sha }) });
+          break;
+        } catch (e) { if (deneme >= 3) throw e; await new Promise((r) => setTimeout(r, 2000)); }
+      }
+      $('barIc').style.width = '100%';
+      bitti('Yüklendi. Sıradaki üretimde kullanılacak; hemen denemek için aşağıdan "Bununla üret" deyin.');
+      $('dosya').value = ''; setTimeout(refleriYukle, 1500);
+    } catch (e) { bitti(`Yüklenemedi ${e.message}`); }
   };
-  okuyucu.onerror = () => { $('yukleBtn').disabled = false; msj.textContent = 'Video okunamadı.'; };
+  okuyucu.onerror = () => bitti('Video okunamadı.');
   okuyucu.readAsDataURL(f);
 });
 
