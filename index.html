@@ -340,8 +340,10 @@ async function videolariYukle() {
 /* ---------- Referanslar ---------- */
 async function refleriYukle() {
   try {
-    const liste = ((await gh(`/contents/${REF_PATH}`, { izin404: true })) || []).filter((f) => /\.(mp4|mov|webm|m4v|3gp)$/i.test(f.name));
-    $('refs').innerHTML = liste.map((f, i) => `<li><span class="n">${esc(f.name)} <span class="mute">${(f.size / 1048576).toFixed(1)} MB</span></span>
+    const ham = (await gh(`/contents/${REF_PATH}`, { izin404: true })) || [];
+    const liste = ham.filter((f) => (f.type === 'file' && /\.(mp4|mov|webm|m4v|3gp)$/i.test(f.name)) || (f.type === 'dir' && f.name.endsWith('.parcalar')))
+      .map((f) => (f.type === 'dir' ? { ...f, name: f.name.replace(/\.parcalar$/, ''), klasor: f.path } : f));
+    $('refs').innerHTML = liste.map((f, i) => `<li><span class="n">${esc(f.name)} <span class="mute">${f.klasor ? 'büyük video' : (f.size / 1048576).toFixed(1) + ' MB'}</span></span>
       <button class="lime" data-uret="${i}">Bununla üret</button><button class="danger" data-sil="${i}">Sil</button></li>`).join('') || '<li class="mute">Henüz referans yok. Yukarıdan bir video yükleyin.</li>';
     $('refs').onclick = async (e) => {
       const t = e.target.closest('button'); if (!t) return;
@@ -350,7 +352,8 @@ async function refleriYukle() {
       if (t.dataset.sil !== undefined) {
         if (t.dataset.onay !== '1') { t.dataset.onay = '1'; t.textContent = 'Emin misiniz?'; return; }
         t.disabled = true;
-        await gh(`/contents/${REF_PATH}/${encodeURIComponent(f.name)}`, { method: 'DELETE', body: JSON.stringify({ message: `Referans silindi: ${f.name}`, sha: f.sha }) });
+        const silinecek = f.klasor ? await gh(`/contents/${f.klasor}`) : [f];
+        for (const d of silinecek) await gh(`/contents/${d.path.split('/').map(encodeURIComponent).join('/')}`, { method: 'DELETE', body: JSON.stringify({ message: `Referans silindi: ${f.name}`, sha: d.sha }) });
         refleriYukle();
       }
     };
@@ -373,24 +376,33 @@ $('yukleBtn').addEventListener('click', () => {
     const icerik = okuyucu.result.split(',')[1];
     const ad = dosyaAdi(f.name);
     try {
-      // 1) Videoyu "blob" olarak gönder (büyük dosyalar için Git Data API; ilerleme gösterilir)
-      const blobSha = await new Promise((ok, hata) => {
-        const x = new XMLHttpRequest();
-        x.open('POST', `${API}/git/blobs`);
-        x.setRequestHeader('Authorization', `Bearer ${token}`);
-        x.setRequestHeader('Accept', 'application/vnd.github+json');
-        x.upload.onprogress = (ev) => { if (ev.lengthComputable) { const p = Math.round((ev.loaded / ev.total) * 95); $('barIc').style.width = `${p}%`; msj.textContent = `Yükleniyor… %${p}`; } };
-        x.onload = () => (x.status >= 200 && x.status < 300 ? ok(JSON.parse(x.responseText).sha) : hata(new Error(`(${x.status}) ${x.responseText.slice(0, 160)}`)));
-        x.onerror = () => hata(new Error('Bağlantı hatası, tekrar deneyin.'));
-        x.send(JSON.stringify({ content: icerik, encoding: 'base64' }));
-      });
+      // Büyük videolar GitHub sınırına takılmasın diye 12 MB'lık parçalara bölünür; sistem üretimden önce birleştirir
+      const PARCA = 12 * 1024 * 1024 * 4 / 3; // base64 karakter sayısı olarak
+      const parcalar = [];
+      for (let i = 0; i < icerik.length; i += Math.floor(PARCA / 4) * 4) parcalar.push(icerik.slice(i, i + Math.floor(PARCA / 4) * 4));
+      const shalar = [];
+      for (const [i, parca] of parcalar.entries()) {
+        shalar.push(await new Promise((ok, hata) => {
+          const x = new XMLHttpRequest();
+          x.open('POST', `${API}/git/blobs`);
+          x.setRequestHeader('Authorization', `Bearer ${token}`);
+          x.setRequestHeader('Accept', 'application/vnd.github+json');
+          x.upload.onprogress = (ev) => { if (ev.lengthComputable) { const p = Math.round(((i + ev.loaded / ev.total) / parcalar.length) * 95); $('barIc').style.width = `${p}%`; msj.textContent = `Yükleniyor… %${p}`; } };
+          x.onload = () => (x.status >= 200 && x.status < 300 ? ok(JSON.parse(x.responseText).sha) : hata(new Error(`(${x.status}) ${x.responseText.slice(0, 160)}`)));
+          x.onerror = () => hata(new Error('Bağlantı hatası, tekrar deneyin.'));
+          x.send(JSON.stringify({ content: parca, encoding: 'base64' }));
+        }));
+      }
+      const dosyalar = shalar.length === 1
+        ? [{ path: `${REF_PATH}/${ad}`, sha: shalar[0] }]
+        : shalar.map((sha, i) => ({ path: `${REF_PATH}/${ad}.parcalar/${String(i + 1).padStart(3, '0')}`, sha }));
       msj.textContent = 'Kaydediliyor…';
-      // 2) Dosyayı referanslar klasörüne ekleyen bir kayıt oluştur (araya başka kayıt girerse tekrar dene)
+      // Dosyaları referanslar klasörüne ekleyen bir kayıt oluştur (araya başka kayıt girerse tekrar dene)
       for (let deneme = 1; ; deneme++) {
         try {
           const ref = await gh('/git/ref/heads/main');
           const commit = await gh(`/git/commits/${ref.object.sha}`);
-          const tree = await gh('/git/trees', { method: 'POST', body: JSON.stringify({ base_tree: commit.tree.sha, tree: [{ path: `${REF_PATH}/${ad}`, mode: '100644', type: 'blob', sha: blobSha }] }) });
+          const tree = await gh('/git/trees', { method: 'POST', body: JSON.stringify({ base_tree: commit.tree.sha, tree: dosyalar.map((d) => ({ ...d, mode: '100644', type: 'blob' })) }) });
           const yeni = await gh('/git/commits', { method: 'POST', body: JSON.stringify({ message: `Referans eklendi: ${ad}`, tree: tree.sha, parents: [ref.object.sha] }) });
           await gh('/git/refs/heads/main', { method: 'PATCH', body: JSON.stringify({ sha: yeni.sha }) });
           break;
