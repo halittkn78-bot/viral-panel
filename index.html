@@ -302,6 +302,7 @@ async function videolariYukle() {
           <div class="row" style="gap:6px"><span class="tag ${esc(v.confidence)}">${esc(DOG[v.confidence] || 'Doğruluk ?')}</span><span class="mute">${esc(zaman(v.createdAt))} · ${esc(v.seconds)} sn</span></div>
           <textarea readonly aria-label="Açıklama">${esc(v.caption)}</textarea>
           <button class="ghost" data-kopya="${i}">Açıklamayı kopyala</button>
+          ${v.sabitYorum ? `<details><summary>📌 Sabitlenecek yorum</summary><textarea readonly aria-label="Sabit yorum">${esc(v.sabitYorum)}</textarea><button class="ghost" data-yt="${i}" style="width:100%">Yorumu kopyala</button></details>` : ''}
           ${v.youtubeTitle ? `<details><summary>YouTube Shorts metni</summary><textarea readonly aria-label="YouTube metni">${esc(v.youtubeTitle + '\n\n' + (v.youtubeDescription || ''))}</textarea><button class="ghost" data-yt="${i}" style="width:100%">YouTube metnini kopyala</button></details>` : ''}
           <a class="btn" href="#" data-indir="${i}" download="${esc(v.id)}.mp4">Videoyu indir</a>
           <a class="btn" href="#" data-kapak="${i}" download="${esc(v.id)}-kapak.jpg" style="background:transparent;border:1px solid var(--line);color:var(--ink)">Kapağı indir</a>
