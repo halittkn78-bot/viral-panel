@@ -48,6 +48,7 @@ nav button[aria-pressed=true]{background:var(--lime);color:var(--g)}
       <button data-tab="durum" aria-pressed="true">Durum</button>
       <button data-tab="videolar" aria-pressed="false">Videolar</button>
       <button data-tab="referanslar" aria-pressed="false">Referanslar</button>
+      <button data-tab="istatistik" aria-pressed="false">İstatistik</button>
     </nav>
   </div>
 </header>
@@ -143,6 +144,18 @@ details{font-size:14px;color:var(--mute)}summary{cursor:pointer;color:var(--ink)
   </div>
 </section>
 
+<style>
+.stat3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.stat3 div{background:var(--bg);border-radius:12px;padding:10px}.stat3 b{display:block;font-family:'Inter Tight',Inter,sans-serif;font-size:24px}
+.vrow{padding:12px 0;border-top:1px solid var(--line)}.vrow .row>*{flex:none}.vrow .t{font-weight:600}
+.vbar{height:8px;background:var(--line);border-radius:99px;margin-top:6px;overflow:hidden}.vbar i{display:block;height:100%;background:var(--g)}
+.up{color:var(--g);font-weight:700}@media (prefers-color-scheme:dark){.up{color:var(--lime)}}
+</style>
+<section id="istatistik" hidden>
+  <p class="mute" id="istBilgi" style="margin-top:16px">Yükleniyor…</p>
+  <div id="ist"></div>
+</section>
+
 </main>
 
 <script>
@@ -193,7 +206,7 @@ async function gh(yol, opt = {}) {
 
 /* ---------- Giriş ---------- */
 function girisGoster() {
-  ['durum', 'videolar', 'referanslar'].forEach((s) => ($(s).hidden = true));
+  ['durum', 'videolar', 'referanslar', 'istatistik'].forEach((s) => ($(s).hidden = true));
   $('nav').hidden = true; $('cikis').hidden = true; $('giris').hidden = false;
   const k = kayitli();
   $('ilkKurulum').hidden = k; $('sifirla').hidden = !k;
@@ -229,10 +242,10 @@ $('cikis').addEventListener('click', kilitle);
 /* ---------- Sekmeler ---------- */
 function sekme(ad) {
   aktifSekme = ad;
-  ['durum', 'videolar', 'referanslar'].forEach((s) => ($(s).hidden = s !== ad));
+  ['durum', 'videolar', 'referanslar', 'istatistik'].forEach((s) => ($(s).hidden = s !== ad));
   document.querySelectorAll('#nav [data-tab]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.tab === ad));
   clearTimeout(zamanlayici);
-  ({ durum: durumYukle, videolar: videolariYukle, referanslar: refleriYukle })[ad]();
+  ({ durum: durumYukle, videolar: videolariYukle, referanslar: refleriYukle, istatistik: istYukle })[ad]();
 }
 document.querySelectorAll('#nav [data-tab]').forEach((b) => b.addEventListener('click', () => sekme(b.dataset.tab)));
 
@@ -374,6 +387,25 @@ $('yukleBtn').addEventListener('click', () => {
   okuyucu.onerror = () => { $('yukleBtn').disabled = false; msj.textContent = 'Video okunamadı.'; };
   okuyucu.readAsDataURL(f);
 });
+
+/* ---------- İstatistik ---------- */
+async function istYukle() {
+  try {
+    const metin = await gh('/contents/stats/data/son.json', { raw: true, izin404: true });
+    if (!metin) { $('istBilgi').textContent = 'Henüz rapor yok. YouTube anahtarı eklendikten sonra ilk rapor birkaç saat içinde gelir.'; $('ist').innerHTML = ''; return; }
+    const r = JSON.parse(metin);
+    const sayi = (n) => Number(n || 0).toLocaleString('tr-TR');
+    $('istBilgi').textContent = `Son güncelleme: ${zaman(r.tarih)} · her 3 saatte bir yenilenir. "Dünden beri" sütunu dünkü son kayda göre.`;
+    $('ist').innerHTML = r.kanallar.map((k) => {
+      const enCok = Math.max(1, ...k.videos.map((v) => v.views));
+      return `<div class="card"><h2 style="font-size:20px">${esc(k.title)}</h2><div class="mute">@${esc(k.handle)}</div>
+        <div class="stat3"><div><span class="mute">Abone</span><b>${sayi(k.subscribers)}</b></div><div><span class="mute">Görüntüleme</span><b>${sayi(k.views)}</b></div><div><span class="mute">Video</span><b>${sayi(k.videoCount)}</b></div></div>
+        ${k.videos.map((v) => `<div class="vrow"><div class="t">${esc(v.title)}</div>
+          <div class="row mute" style="gap:12px;font-size:14px"><span>${sayi(v.views)} görüntüleme</span>${v.artis > 0 ? `<span class="up">+${sayi(v.artis)} dünden beri</span>` : ''}<span>${sayi(v.likes)} beğeni</span><span>${sayi(v.comments)} yorum</span><span>${v.seconds} sn</span></div>
+          <div class="vbar"><i style="width:${Math.round((v.views / enCok) * 100)}%"></i></div></div>`).join('')}</div>`;
+    }).join('');
+  } catch (e) { $('istBilgi').textContent = e.message; }
+}
 
 girisGoster();
 }
